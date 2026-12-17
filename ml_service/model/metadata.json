@@ -1,0 +1,31 @@
+{
+  "version": "1.0.0",
+  "trained_at": "2026-12-17T06:32:27+00:00",
+  "algorithm": "RandomForestClassifier",
+  "features": [
+    {
+      "name": "temperature",
+      "type": "number"
+    },
+    {
+      "name": "pressure",
+      "type": "number"
+    },
+    {
+      "name": "vibration",
+      "type": "category",
+      "categories": [
+        "Low",
+        "Medium",
+        "High"
+      ]
+    }
+  ],
+  "labels": [
+    "Low",
+    "Medium",
+    "High"
+  ],
+  "test_accuracy": 0.868,
+  "training_rows": 2400
+}
