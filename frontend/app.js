@@ -82,11 +82,28 @@ async function loadAll() {
 }
 
 function renderAll() {
+  renderStats();
   renderFieldTable();
   renderMachineForm();
   renderMachineTable();
   renderPredictSelect();
   renderModelInfo();
+}
+
+// ---------- summary ----------
+
+function renderStats() {
+  $("#stat-machines").textContent = state.machines.length;
+  $("#stat-high").textContent = state.machines.filter((m) => m.latest_prediction?.risk_level === "High").length;
+  $("#stat-fields").textContent = state.fields.length;
+  $("#stat-predicted").textContent = state.machines.filter((m) => m.latest_prediction).length;
+
+  const pill = $("#ml-status");
+  pill.classList.toggle("online", !!state.modelInfo);
+  pill.classList.toggle("offline", !state.modelInfo);
+  pill.querySelector(".status-text").textContent = state.modelInfo
+    ? `ML model v${state.modelInfo.version} online`
+    : "ML service offline";
 }
 
 // ---------- field configuration ----------
@@ -95,12 +112,12 @@ function renderFieldTable() {
   const used = modelFeatures();
   $("#field-table tbody").innerHTML = state.fields.map((f) => `
     <tr>
-      <td>${esc(f.label)}</td>
+      <td class="name">${esc(f.label)}</td>
       <td><code>${esc(f.key)}</code></td>
-      <td><span class="tag">${esc(f.type)}</span></td>
-      <td>${f.required ? "Yes" : "No"}</td>
+      <td><span class="tag ${esc(f.type)}">${esc(f.type)}</span></td>
+      <td>${f.required ? "Required" : '<span class="muted">Optional</span>'}</td>
       <td>${esc(f.options.join(", ")) || '<span class="muted">-</span>'}</td>
-      <td>${state.modelInfo ? (used.has(f.key) ? "Yes" : '<span class="muted">No</span>') : '<span class="muted">?</span>'}</td>
+      <td>${state.modelInfo ? (used.has(f.key) ? '<span class="yes">✓ Yes</span>' : '<span class="muted">No</span>') : '<span class="muted">?</span>'}</td>
       <td class="row-actions">
         <button class="small" data-edit-field="${f.id}">Edit</button>
         <button class="small danger" data-delete-field="${f.id}">Delete</button>
@@ -242,13 +259,13 @@ function renderMachineTable() {
     `<tr><th>ID</th>${state.fields.map((f) => `<th>${esc(f.label)}</th>`).join("")}<th>Risk</th><th></th></tr>`;
   $("#machine-table tbody").innerHTML = state.machines.map((m) => `
     <tr>
-      <td>${m.id}</td>
-      ${state.fields.map((f) => `<td>${
+      <td class="id">#${m.id}</td>
+      ${state.fields.map((f, i) => `<td${i === 0 ? ' class="name"' : ""}>${
         m.data[f.key] === undefined ? '<span class="muted">-</span>' : esc(m.data[f.key])
       }</td>`).join("")}
       <td>${riskBadge(m.latest_prediction)}</td>
       <td class="row-actions">
-        <button class="small" data-predict="${m.id}">Predict</button>
+        <button class="small ghost-primary" data-predict="${m.id}">Predict</button>
         <button class="small" data-edit="${m.id}">Edit</button>
         <button class="small danger" data-delete="${m.id}">Delete</button>
       </td>
@@ -316,11 +333,11 @@ function renderPrediction(machine, p) {
     : "";
 
   $("#predict-result").innerHTML = `
-    <div class="result">
-      <div class="muted">${esc(machineName(machine))}</div>
+    <div class="result ${esc(p.risk_level)}">
+      <div class="machine">${esc(machineName(machine))}</div>
       <div class="level ${esc(p.risk_level)}">Risk Level: ${esc(p.risk_level)}</div>
       ${bars}
-      <p class="muted">Model v${esc(p.model_version)} · features used: ${p.used_features.map(esc).join(", ")}</p>
+      <p class="meta">Model v${esc(p.model_version)} · features used: ${p.used_features.map(esc).join(", ")}</p>
       ${ignored}
     </div>`;
   $("#predict-result").classList.remove("hidden");
@@ -338,7 +355,7 @@ async function runPrediction() {
     renderPrediction(state.machines.find((m) => m.id === Number(id)), result);
   } catch (err) {
     const msg = err.errors.length ? `${err.message}: ${err.errors.join("; ")}` : err.message;
-    $("#predict-result").innerHTML = `<div class="result"><ul class="errors"><li>${esc(msg)}</li></ul></div>`;
+    $("#predict-result").innerHTML = `<div class="result error"><ul class="errors"><li>${esc(msg)}</li></ul></div>`;
     $("#predict-result").classList.remove("hidden");
   } finally {
     btn.disabled = false;
@@ -352,16 +369,18 @@ $("#predict-machine").addEventListener("change", () => $("#predict-result").clas
 function renderModelInfo() {
   const info = state.modelInfo;
   if (!info) {
-    $("#model-info").innerHTML = '<span class="errors">ML service is not reachable. Start it on port 8001.</span>';
+    $("#model-info").innerHTML = '<ul class="errors"><li>ML service is not reachable. Start it on port 8001.</li></ul>';
     return;
   }
   const used = modelFeatures();
   const unused = state.fields.filter((f) => f.type !== "text" && !used.has(f.key)).map((f) => f.label);
   $("#model-info").innerHTML = `
-    <p>${esc(info.algorithm)} · version ${esc(info.version)} · trained ${esc(info.trained_at)} ·
-       test accuracy ${Math.round(info.test_accuracy * 100)}% (synthetic data)</p>
-    <p>Model input features: ${info.features.map((f) => `<span class="tag">${esc(f.name)}</span>`).join(" ")}</p>
-    ${unused.length ? `<p>Configured fields not used by this model: ${unused.map(esc).join(", ")}</p>` : ""}`;
+    <div class="info-row"><span>Algorithm</span><b>${esc(info.algorithm)}</b></div>
+    <div class="info-row"><span>Version</span><b>${esc(info.version)}</b></div>
+    <div class="info-row"><span>Trained</span><b>${esc(info.trained_at.replace("T", " ").slice(0, 16))}</b></div>
+    <div class="info-row"><span>Test accuracy</span><b>${Math.round(info.test_accuracy * 100)}% <span class="muted">(synthetic)</span></b></div>
+    <div class="info-block">Input features<br>${info.features.map((f) => `<span class="tag number">${esc(f.name)}</span>`).join("")}</div>
+    ${unused.length ? `<div class="note">Not used by this model: ${unused.map(esc).join(", ")}. Retraining would be needed to use them.</div>` : ""}`;
 }
 
 loadAll().catch((err) => toast(`Could not load data: ${err.message}`, true));
