@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Machine Data & Risk Prediction</title>
-  <link rel="stylesheet" href="/static/styles.css?v=2">
+  <link rel="stylesheet" href="/static/styles.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -171,6 +171,27 @@
           <div id="predict-result" class="hidden"></div>
         </div>
 
+        <div class="side-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Risk overview</h2>
+              <p class="card-sub">Latest prediction for each machine.</p>
+            </div>
+          </div>
+          <div class="donut-wrap">
+            <div class="donut-box">
+              <svg id="risk-donut" viewBox="0 0 120 120" role="img" aria-label="Risk distribution chart"></svg>
+              <div class="donut-center">
+                <div class="donut-total" id="donut-total">0</div>
+                <div class="donut-caption">machines</div>
+              </div>
+              <div id="donut-tip" class="chart-tip hidden"></div>
+            </div>
+            <ul id="risk-legend" class="legend"></ul>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-head">
             <div>
@@ -180,12 +201,13 @@
           </div>
           <div id="model-info" class="muted">Loading…</div>
         </div>
+        </div>
       </div>
     </section>
   </main>
 
   <footer>Web UI → Backend (FastAPI) → SQLite → Python ML service → Web UI</footer>
 
-  <script src="/static/app.js?v=2"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>

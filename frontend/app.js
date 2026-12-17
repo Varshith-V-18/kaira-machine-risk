@@ -83,6 +83,7 @@ async function loadAll() {
 
 function renderAll() {
   renderStats();
+  renderRiskChart();
   renderFieldTable();
   renderMachineForm();
   renderMachineTable();
@@ -104,6 +105,71 @@ function renderStats() {
   pill.querySelector(".status-text").textContent = state.modelInfo
     ? `ML model v${state.modelInfo.version} online`
     : "ML service offline";
+}
+
+// ---------- risk overview donut ----------
+
+const RISK_SEGMENTS = [
+  { key: "High", label: "High risk", color: "var(--chart-high)" },
+  { key: "Medium", label: "Medium risk", color: "var(--chart-medium)" },
+  { key: "Low", label: "Low risk", color: "var(--chart-low)" },
+  { key: null, label: "Not assessed", color: "var(--chart-none)" },
+];
+
+function renderRiskChart() {
+  const total = state.machines.length;
+  const counts = RISK_SEGMENTS.map((seg) =>
+    state.machines.filter((m) => (m.latest_prediction?.risk_level ?? null) === seg.key).length
+  );
+  const svg = $("#risk-donut");
+  const r = 50;
+  const circumference = 2 * Math.PI * r;
+  const nonZero = counts.filter((c) => c > 0).length;
+  const gap = nonZero > 1 ? 2 : 0; // 2px surface gap between segments
+
+  let offset = 0;
+  let segs = "";
+  RISK_SEGMENTS.forEach((seg, i) => {
+    if (!counts[i]) return;
+    const len = (counts[i] / total) * circumference;
+    segs += `<circle class="seg" data-i="${i}" cx="60" cy="60" r="${r}"
+      stroke="${seg.color}" stroke-dasharray="${Math.max(len - gap, 0.5)} ${circumference}"
+      stroke-dashoffset="${-offset}"></circle>`;
+    offset += len;
+  });
+  svg.innerHTML = `<circle class="track" cx="60" cy="60" r="${r}"></circle>${segs}`;
+  $("#donut-total").textContent = total;
+
+  $("#risk-legend").innerHTML = total
+    ? RISK_SEGMENTS.map((seg, i) => `
+        <li data-i="${i}">
+          <span class="swatch" style="background:${seg.color}"></span>
+          <span>${seg.label}</span>
+          <span class="count">${counts[i]}</span>
+          <span class="pct">${Math.round((counts[i] / total) * 100)}%</span>
+        </li>`).join("")
+    : '<li class="donut-empty">Add machines and run predictions to see the risk split.</li>';
+
+  // Hover: segment <-> legend row highlight + tooltip
+  const tip = $("#donut-tip");
+  const highlight = (i, evt) => {
+    document.querySelectorAll("#risk-donut .seg, #risk-legend li").forEach((el) =>
+      el.classList.toggle("active", el.dataset.i === String(i))
+    );
+    if (i === null || !counts[i]) return tip.classList.add("hidden");
+    const pct = Math.round((counts[i] / total) * 100);
+    tip.textContent = `${RISK_SEGMENTS[i].label}: ${counts[i]} machine${counts[i] === 1 ? "" : "s"} (${pct}%)`;
+    const box = $(".donut-box").getBoundingClientRect();
+    const x = evt && evt.clientX ? evt.clientX - box.left : box.width / 2;
+    const y = evt && evt.clientY ? evt.clientY - box.top : 10;
+    tip.style.left = `${x}px`;
+    tip.style.top = `${y}px`;
+    tip.classList.remove("hidden");
+  };
+  document.querySelectorAll("#risk-donut .seg, #risk-legend li[data-i]").forEach((el) => {
+    el.addEventListener("mousemove", (e) => highlight(Number(el.dataset.i), e));
+    el.addEventListener("mouseleave", () => highlight(null));
+  });
 }
 
 // ---------- field configuration ----------
@@ -317,7 +383,7 @@ function renderPredictSelect() {
   if (current && state.machines.some((m) => String(m.id) === current)) $("#predict-machine").value = current;
 }
 
-const COLORS = { Low: "var(--low)", Medium: "var(--medium)", High: "var(--high)" };
+const COLORS = { Low: "var(--chart-low)", Medium: "var(--chart-medium)", High: "var(--chart-high)" };
 
 function renderPrediction(machine, p) {
   const bars = Object.entries(p.probabilities).map(([label, prob]) => `
