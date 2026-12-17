@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Machine Data & Risk Prediction</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Machine Data &amp; Risk Prediction</h1>
+    <nav>
+      <button class="tab active" data-tab="machines">Machine Records</button>
+      <button class="tab" data-tab="fields">Field Configuration</button>
+      <button class="tab" data-tab="predict">Risk Prediction</button>
+    </nav>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main>
+    <!-- ============ MACHINE RECORDS ============ -->
+    <section id="tab-machines" class="panel">
+      <div class="card">
+        <h2 id="machine-form-title">Add machine</h2>
+        <form id="machine-form" novalidate>
+          <div id="machine-form-fields" class="form-grid"></div>
+          <ul id="machine-errors" class="errors"></ul>
+          <div class="actions">
+            <button type="submit" class="primary" id="machine-submit">Add machine</button>
+            <button type="button" id="machine-cancel" class="hidden">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Machines</h2>
+        <div class="table-wrap">
+          <table id="machine-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="machine-empty" class="muted hidden">No machines yet. Add one above.</p>
+      </div>
+    </section>
+
+    <!-- ============ FIELD CONFIGURATION ============ -->
+    <section id="tab-fields" class="panel hidden">
+      <div class="card">
+        <h2 id="field-form-title">Add field</h2>
+        <form id="field-form" class="form-grid" novalidate>
+          <label>Field name
+            <input id="field-label" required maxlength="50" placeholder="e.g. Humidity">
+          </label>
+          <label>Field type
+            <select id="field-type">
+              <option value="text">Text</option>
+              <option value="number">Number</option>
+              <option value="dropdown">Dropdown</option>
+            </select>
+          </label>
+          <label class="checkbox">
+            <input type="checkbox" id="field-required"> Required
+          </label>
+          <label id="field-options-wrap" class="hidden wide">Dropdown options (comma separated)
+            <input id="field-options" placeholder="Low, Medium, High">
+          </label>
+          <div class="actions wide">
+            <button type="submit" class="primary" id="field-submit">Add field</button>
+            <button type="button" id="field-cancel" class="hidden">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Configured fields</h2>
+        <div class="table-wrap">
+          <table id="field-table">
+            <thead>
+              <tr><th>Name</th><th>Key</th><th>Type</th><th>Required</th><th>Options</th><th>Used by ML model</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RISK PREDICTION ============ -->
+    <section id="tab-predict" class="panel hidden">
+      <div class="card">
+        <h2>Run prediction</h2>
+        <div class="predict-row">
+          <select id="predict-machine"></select>
+          <button class="primary" id="predict-run">Run prediction</button>
+        </div>
+        <div id="predict-result" class="hidden"></div>
+      </div>
+
+      <div class="card">
+        <h2>Model information</h2>
+        <div id="model-info" class="muted">Loading…</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
